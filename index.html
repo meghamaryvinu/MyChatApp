@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Chat</title>
+    <style>
+        body {
+            font-family: Arial;
+        }
+
+        #chat {
+            list-style: none;
+            padding: 0;
+        }
+
+        .message {
+            padding: 8px 12px;
+            margin: 5px;
+            border-radius: 10px;
+            max-width: 60%;
+        }
+
+        .left {
+            background-color: #f1f1f1;
+            text-align: left;
+        }
+
+        .right {
+            background-color: #4CAF50;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .center {
+            text-align: center;
+            color: gray;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Simple Chat</h2>
+
+Name:
+<input id="name"><br><br>
+
+Message:
+<input id="msg">
+<button onclick="sendMessage()">Send</button>
+
+<ul id="chat"></ul>
+
+<script>
+
+var socket = new WebSocket("ws://localhost:8080");
+
+socket.onmessage = function(event) {
+
+    var data = JSON.parse(event.data);
+
+    var li = document.createElement("li");
+    li.classList.add("message");
+
+    var myName = document.getElementById("name").value;
+
+    // If server message
+    if (data.name === "Server") {
+        li.classList.add("center");
+        li.innerText = data.message;
+    }
+    // If my message
+    else if (data.name === myName) {
+        li.classList.add("right");
+        li.innerText = data.message + " (" + data.time + ")";
+    }
+    // Other users
+    else {
+        li.classList.add("left");
+        li.innerText = data.name + ": " + data.message + " (" + data.time + ")";
+    }
+
+    document.getElementById("chat").appendChild(li);
+};
+
+function sendMessage() {
+
+    var name = document.getElementById("name").value;
+    var message = document.getElementById("msg").value;
+
+    var time = new Date().toLocaleTimeString();
+
+    var data = {
+        name: name,
+        message: message,
+        time: time
+    };
+
+    socket.send(JSON.stringify(data));
+
+    document.getElementById("msg").value = "";
+}
+
+</script>
+
+</body>
+</html>
